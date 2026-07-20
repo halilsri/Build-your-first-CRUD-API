@@ -23,3 +23,34 @@ health = {
 @app.get("/health")
 async def get_health():
     return health
+
+tasks = [
+    {
+        "id" : 1,
+        "title": "Meeting with your mentor",
+        "done" : False
+    },
+    {
+        "id" : 2,
+        "title": "Checking the LinkedIn",
+        "done": True
+    },
+    {
+        "id": 3,
+        "title": "Learning a new framework",
+        "done": False
+    }
+]
+
+@app.get("/tasks")
+async def get_list():
+    return tasks
+
+@app.get("/tasks/{task_id}")
+async def get_task(task_id: int):
+    for task in tasks:
+        if task["id"] == task_id:
+            return task
+    return {"error": "Task 99 not found"}
+
+
