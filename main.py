@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from pydantic import BaseModel
 
 app = FastAPI()
 
@@ -52,5 +53,21 @@ async def get_task(task_id: int):
         if task["id"] == task_id:
             return task
     return {"error": "Task 99 not found"}
+
+class Task(BaseModel):
+    title: str
+
+
+@app.post("/tasks", status_code=201)
+async def post_task(newtask: Task):
+    next_id = max(task["id"] for task in tasks) + 1
+    
+    add_task = {
+        "id": next_id,
+        "title": newtask.title,
+        "done": False
+    }
+    tasks.append(add_task)
+    return add_task
 
 
