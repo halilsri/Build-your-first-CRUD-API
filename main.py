@@ -1,6 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Path, Body
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Annotated
 from fastapi import HTTPException
 
 app = FastAPI()
@@ -50,7 +50,7 @@ async def get_list():
     return tasks
 
 @app.get("/tasks/{task_id}")
-async def get_task(task_id: int):
+async def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
     for task in tasks:
         if task["id"] == task_id:
             return task
@@ -61,7 +61,7 @@ class Task(BaseModel):
 
 
 @app.post("/tasks", status_code=201)
-async def post_task(newtask: Task):
+async def post_task(newtask: Annotated[Task, Body(description="A new task will be added")]):
     next_id = max(task["id"] for task in tasks) + 1
     
     add_task = {
@@ -77,7 +77,7 @@ class UpdateTask(BaseModel):
     done : Optional[bool] = None
 
 @app.put("/tasks/{task_id}")
-async def edit_task(task_id: int, edittask: UpdateTask):
+async def edit_task(task_id: Annotated[int, Path(description="Enter the id of the task you want to update")], edittask: UpdateTask):
     update_task = None
     for task in tasks:
         if task["id"] == task_id:
@@ -96,7 +96,7 @@ async def edit_task(task_id: int, edittask: UpdateTask):
     return update_task
 
 @app.delete("/tasks/{task_id}")
-async def delete_task(task_id: int):
+async def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the task you want to delete")]):
     deleted_task = None
     for task in tasks:
         if task["id"] == task_id:
