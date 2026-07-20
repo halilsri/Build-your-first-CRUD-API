@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
+from typing import Optional
+from fastapi import HTTPException
 
 app = FastAPI()
 
@@ -70,4 +72,39 @@ async def post_task(newtask: Task):
     tasks.append(add_task)
     return add_task
 
+class UpdateTask(BaseModel):
+    title : Optional[str] = None
+    done : Optional[bool] = None
+
+@app.put("/tasks/{task_id}")
+async def edit_task(task_id: int, edittask: UpdateTask):
+    update_task = None
+    for task in tasks:
+        if task["id"] == task_id:
+            update_task = task
+            break
+
+    if update_task is None:
+        raise HTTPException(status_code=404)
+
+    if edittask.title != None:
+        update_task["title"] = edittask.title
+    
+    if edittask.done != None:
+        update_task["done"] = edittask.done
+
+    return update_task
+
+@app.delete("/tasks/{task_id}")
+async def delete_task(task_id: int):
+    deleted_task = None
+    for task in tasks:
+        if task["id"] == task_id:
+            deleted_task = task
+            tasks.remove(task)
+            raise HTTPException(status_code=204)
+
+    if deleted_task is None:
+        raise HTTPException(status_code=404)
+    
 
