@@ -1,0 +1,23 @@
+# Project Description
+This project primarily aims to create a CRUD (Create, Read, Update, Delete) API using Python FastAPI framework for the individual. A person can view, delete, update or create a new task using this api.
+
+# How to Run the API
+After pasting the whole code, you need to enter the terminal and write this command: "fastapi dev". After that go to this url: "http://localhost:8000/docs" and you will see a UI to observe the api easier.
+
+# API Endpoints
+GET -> /tasks/{tasks_id} - Returns the task given its ID.
+POST -> /tasks - Creates a new task.
+GET -> /tasks - Returns the list of all tasks.
+PUT -> /tasks/{tasks_id} - Updates the task given its ID.
+DELETE -> /tasks/{tasks_id} - Deletes the task given its ID.
+
+# Pasted curl -i output
+HTTP/1.1 200 OK
+date: Mon, 20 Jul 2026 21:15:09 GMT
+server: uvicorn
+content-length: 56
+content-type: application/json
+{"id":1,"title":"Meeting with your mentor","done":false}
+
+# Swagger Screenshot
+![Swagger Screenshot](images/swagger.png)
