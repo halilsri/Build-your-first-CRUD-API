@@ -84,40 +84,33 @@ async def post_task(newtask: Annotated[Task, Body(description="A new task will b
         "done": newtask.done
     }
     
-
 class UpdateTask(BaseModel):
     title : Optional[str] = None
     done : Optional[bool] = None
 
 @app.put("/tasks/{task_id}")
 async def edit_task(task_id: Annotated[int, Path(description="Enter the id of the task you want to update")], edittask: UpdateTask):
-    update_task = None
-    for task in tasks:
-        if task["id"] == task_id:
-            update_task = task
-            break
+    if not edittask.title.strip():
+            raise HTTPException(status_code=400)
 
-    if update_task is None:
+    cur.execute("UPDATE tasks SET title = ?, done = ? WHERE id = ?", (edittask.title, edittask.done, task_id))
+    con.commit()
+
+    if cur.rowcount == 0:
         raise HTTPException(status_code=404)
-
-    if edittask.title != None:
-        update_task["title"] = edittask.title
     
-    if edittask.done != None:
-        update_task["done"] = edittask.done
+    return {
+        "id": task_id,
+        "title": edittask.title,
+        "done": edittask.done
+    }
 
-    return update_task
-
-@app.delete("/tasks/{task_id}")
+@app.delete("/tasks/{task_id}", status_code=204)
 async def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the task you want to delete")]):
-    deleted_task = None
-    for task in tasks:
-        if task["id"] == task_id:
-            deleted_task = task
-            tasks.remove(task)
-            raise HTTPException(status_code=204)
-
-    if deleted_task is None:
+    cur.execute("DELETE FROM tasks WHERE id = ?", [task_id])
+    con.commit()
+    if cur.rowcount == 0:
         raise HTTPException(status_code=404)
+
     
 
