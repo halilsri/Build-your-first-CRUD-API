@@ -58,13 +58,14 @@ async def get_health():
 async def get_list():
     return tasks
     
-
 @app.get("/tasks/{task_id}")
 async def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-    return {"error": "Task 99 not found"}
+    cur.execute("SELECT * FROM tasks WHERE id = ?", [task_id])
+    row = cur.fetchone()
+    if row is not None:
+        return dict(row)
+    
+    raise HTTPException(status_code=404)
 
 class Task(BaseModel):
     title: str
