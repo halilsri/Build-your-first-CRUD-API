@@ -2,6 +2,34 @@ from fastapi import FastAPI, Path, Body
 from pydantic import BaseModel
 from typing import Optional, Annotated
 from fastapi import HTTPException
+import sqlite3
+
+con = sqlite3.connect("tasks.db")
+con.row_factory = sqlite3.Row
+cur = con.cursor()
+cur.execute(
+    """CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY, title TEXT, done BOOLEAN)"""
+)
+con.commit()
+
+cur.execute("SELECT COUNT(*) FROM tasks")
+num_tasks = cur.fetchone()[0]
+
+if num_tasks == 0:
+    cur.execute(
+        "INSERT INTO tasks VALUES (1, 'Meeting with your mentor', 0)"
+    )
+    cur.execute(
+        "INSERT INTO tasks VALUES (2, 'Checking the Emails', 1)"
+    )
+    cur.execute(
+        "INSERT INTO tasks VALUES (3, 'Learning a new framework', 0)"
+    )
+
+    con.commit()
+
+cur.execute("SELECT * FROM tasks")
+tasks = [dict(row) for row in cur.fetchall()]
 
 app = FastAPI()
 
@@ -13,7 +41,6 @@ myapi = { "name": "Task API",
           "version": "1.0", 
           "endpoints": ["/tasks"] 
         }
-
 
 @app.get("/get-api")
 async def get_api():
@@ -27,27 +54,10 @@ health = {
 async def get_health():
     return health
 
-tasks = [
-    {
-        "id" : 1,
-        "title": "Meeting with your mentor",
-        "done" : False
-    },
-    {
-        "id" : 2,
-        "title": "Checking the LinkedIn",
-        "done": True
-    },
-    {
-        "id": 3,
-        "title": "Learning a new framework",
-        "done": False
-    }
-]
-
 @app.get("/tasks")
 async def get_list():
     return tasks
+    
 
 @app.get("/tasks/{task_id}")
 async def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
