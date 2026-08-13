@@ -28,9 +28,6 @@ if num_tasks == 0:
 
     con.commit()
 
-cur.execute("SELECT * FROM tasks")
-tasks = [dict(row) for row in cur.fetchall()]
-
 app = FastAPI()
 
 @app.get("/")
@@ -56,6 +53,8 @@ async def get_health():
 
 @app.get("/tasks")
 async def get_list():
+    cur.execute("SELECT * FROM tasks")
+    tasks = [dict(row) for row in cur.fetchall()]
     return tasks
     
 @app.get("/tasks/{task_id}")
@@ -69,19 +68,22 @@ async def get_task(task_id: Annotated[int, Path(description="The ID of the task 
 
 class Task(BaseModel):
     title: str
-
+    done: bool = False
 
 @app.post("/tasks", status_code=201)
 async def post_task(newtask: Annotated[Task, Body(description="A new task will be added")]):
-    next_id = max(task["id"] for task in tasks) + 1
+    if not newtask.title.strip():
+        raise HTTPException(status_code=400)
     
-    add_task = {
-        "id": next_id,
+    cur.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (newtask.title, newtask.done))
+    new_id = cur.lastrowid
+    con.commit()
+    return {
+        "id": new_id,
         "title": newtask.title,
-        "done": False
+        "done": newtask.done
     }
-    tasks.append(add_task)
-    return add_task
+    
 
 class UpdateTask(BaseModel):
     title : Optional[str] = None
