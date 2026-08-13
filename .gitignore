@@ -1,0 +1,5 @@
+# Ignore local SQLite database files
+tasks.db
+
+# Ignore Python cache directories and compiled files
+__pycache__

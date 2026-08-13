@@ -21,3 +21,12 @@ content-type: application/json
 
 # Swagger Screenshot
 ![Swagger Screenshot](images/swagger.png)
+
+# Why SQLite
+SQLite is a very basic database application working on a single file with zero setup. Also, it does not delete any data after restart, literally survives.
+
+# SQLite Screenshot
+![SQLite Screenshot](images/SQLite.png)
+
+# Example Query
+SELECT * FROM tasks WHERE done = 1;
