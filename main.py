@@ -3,12 +3,15 @@ from pydantic import BaseModel, Field
 from typing import Optional, Annotated
 from fastapi import HTTPException
 import psycopg
+import os
 from psycopg.rows import dict_row
-from dotenv import dotenv_values
+from dotenv import load_dotenv
 
 app = FastAPI()
 
-with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+load_dotenv()
+
+with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
     with con.cursor() as cur:
         cur.execute(
             """CREATE TABLE IF NOT EXISTS tasks (id SERIAL PRIMARY KEY, title TEXT, done BOOLEAN)"""
@@ -18,20 +21,14 @@ with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict
         cur.execute("SELECT COUNT(*) FROM tasks")
         num_tasks = cur.fetchone()['count']
         if num_tasks == 0:
-            cur.execute(
-                "INSERT INTO tasks VALUES (1, 'Meeting with your mentor', False)"
-            )
-            cur.execute(
-                "INSERT INTO tasks VALUES (2, 'Checking the Emails', True)"
-            )
-            cur.execute(
-                "INSERT INTO tasks VALUES (3, 'Learning a new framework', False)"
-            )
+            cur.execute("INSERT INTO tasks (title, done) VALUES (%s, %s)", ('Meeting with your mentor', False))
+            cur.execute("INSERT INTO tasks (title, done) VALUES (%s, %s)", ('Checking the Emails', True))
+            cur.execute("INSERT INTO tasks (title, done) VALUES (%s, %s)", ('Learning a new framework', False))
             con.commit()
 
 @app.get("/tasks")
 def get_list():
-    with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+    with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
         with con.cursor() as cur:
             cur.execute("SELECT * FROM tasks")
             tasks = cur.fetchall()
@@ -39,7 +36,7 @@ def get_list():
     
 @app.get("/tasks/{task_id}")
 def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
-    with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+    with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
         with con.cursor() as cur:
             cur.execute("SELECT * FROM tasks WHERE id = %s", [task_id])
             row = cur.fetchone()
@@ -57,7 +54,7 @@ def post_task(newtask: Annotated[Task, Body(description="A new task will be adde
      if not newtask.title.strip():
         raise HTTPException(status_code=400)
      
-     with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+     with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
             with con.cursor() as cur:
                 cur.execute("INSERT INTO tasks (title, done) VALUES (%s, %s) RETURNING *", (newtask.title, newtask.done))
                 con.commit()
@@ -69,7 +66,7 @@ class UpdateTask(BaseModel):
 
 @app.put("/tasks/{task_id}")
 def edit_task(task_id: Annotated[int, Path(description="Enter the id of the task you want to update")], edittask: UpdateTask):
-    with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+    with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
         with con.cursor() as cur:
             if not edittask.title and edittask.done is not None:
                 cur.execute("UPDATE tasks SET done = %s WHERE id = %s", (edittask.done, task_id))
@@ -97,7 +94,7 @@ def edit_task(task_id: Annotated[int, Path(description="Enter the id of the task
 
 @app.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the task you want to delete")]):
-     with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+     with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
         with con.cursor() as cur:
             cur.execute("SELECT * FROM tasks WHERE id = %s", [task_id])
             deleted_row = cur.fetchone()
@@ -106,6 +103,4 @@ def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the ta
 
             cur.execute("DELETE FROM tasks WHERE id = %s", [task_id])
             con.commit()
-
-    
 
