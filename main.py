@@ -6,66 +6,47 @@ import psycopg
 from psycopg.rows import dict_row
 from dotenv import dotenv_values
 
-con = psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row)
-cur = con.cursor()
-cur.execute(
-    """CREATE TABLE IF NOT EXISTS tasks (id SERIAL PRIMARY KEY, title TEXT, done BOOLEAN)"""
-)
-con.commit()
-
-cur.execute("SELECT COUNT(*) FROM tasks")
-num_tasks = cur.fetchone()['count']
-
-if num_tasks == 0:
-    cur.execute(
-        "INSERT INTO tasks VALUES (1, 'Meeting with your mentor', False)"
-    )
-    cur.execute(
-        "INSERT INTO tasks VALUES (2, 'Checking the Emails', True)"
-    )
-    cur.execute(
-        "INSERT INTO tasks VALUES (3, 'Learning a new framework', False)"
-    )
-
-    con.commit()
-
 app = FastAPI()
 
-@app.get("/")
-async def root():
-    return {"message": "Hello World"}
+with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+    with con.cursor() as cur:
+        cur.execute(
+            """CREATE TABLE IF NOT EXISTS tasks (id SERIAL PRIMARY KEY, title TEXT, done BOOLEAN)"""
+        )
+        con.commit()
 
-myapi = { "name": "Task API",
-          "version": "1.0", 
-          "endpoints": ["/tasks"] 
-        }
-
-@app.get("/get-api")
-async def get_api():
-    return myapi
-
-health = {
-    "status": "ok"
-}
-
-@app.get("/health")
-async def get_health():
-    return health
+        cur.execute("SELECT COUNT(*) FROM tasks")
+        num_tasks = cur.fetchone()['count']
+        if num_tasks == 0:
+            cur.execute(
+                "INSERT INTO tasks VALUES (1, 'Meeting with your mentor', False)"
+            )
+            cur.execute(
+                "INSERT INTO tasks VALUES (2, 'Checking the Emails', True)"
+            )
+            cur.execute(
+                "INSERT INTO tasks VALUES (3, 'Learning a new framework', False)"
+            )
+            con.commit()
 
 @app.get("/tasks")
 async def get_list():
-    cur.execute("SELECT * FROM tasks")
-    tasks = [dict(row) for row in cur.fetchall()]
-    return tasks
+    with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM tasks")
+            tasks = cur.fetchall()
+            return tasks
     
 @app.get("/tasks/{task_id}")
 async def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
-    cur.execute("SELECT * FROM tasks WHERE id = ?", [task_id])
-    row = cur.fetchone()
-    if row is not None:
-        return dict(row)
-    
-    raise HTTPException(status_code=404)
+    with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM tasks WHERE id = %s", [task_id])
+            row = cur.fetchone()
+            if row is not None:
+                return row
+            
+            raise HTTPException(status_code=404, detail={"error":"Task not found"})
 
 class Task(BaseModel):
     title: str
