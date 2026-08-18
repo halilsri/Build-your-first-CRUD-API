@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Path, Body
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, Annotated
 from fastapi import HTTPException
 import psycopg
@@ -30,7 +30,7 @@ with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict
             con.commit()
 
 @app.get("/tasks")
-async def get_list():
+def get_list():
     with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
         with con.cursor() as cur:
             cur.execute("SELECT * FROM tasks")
@@ -38,7 +38,7 @@ async def get_list():
             return tasks
     
 @app.get("/tasks/{task_id}")
-async def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
+def get_task(task_id: Annotated[int, Path(description="The ID of the task to get")]):
     with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
         with con.cursor() as cur:
             cur.execute("SELECT * FROM tasks WHERE id = %s", [task_id])
@@ -50,49 +50,62 @@ async def get_task(task_id: Annotated[int, Path(description="The ID of the task 
 
 class Task(BaseModel):
     title: str
-    done: bool = False
+    done: bool
 
 @app.post("/tasks", status_code=201)
-async def post_task(newtask: Annotated[Task, Body(description="A new task will be added")]):
-    if not newtask.title.strip():
+def post_task(newtask: Annotated[Task, Body(description="A new task will be added")]):
+     if not newtask.title.strip():
         raise HTTPException(status_code=400)
-    
-    cur.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (newtask.title, newtask.done))
-    new_id = cur.lastrowid
-    con.commit()
-    return {
-        "id": new_id,
-        "title": newtask.title,
-        "done": newtask.done
-    }
+     
+     with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+            with con.cursor() as cur:
+                cur.execute("INSERT INTO tasks (title, done) VALUES (%s, %s) RETURNING *", (newtask.title, newtask.done))
+                con.commit()
+                return cur.fetchone()
     
 class UpdateTask(BaseModel):
-    title : Optional[str] = None
-    done : Optional[bool] = None
+    title : Optional[str] = Field(default=None, examples=[""])
+    done : Optional[bool] = Field(default=None, examples=[None])
 
 @app.put("/tasks/{task_id}")
-async def edit_task(task_id: Annotated[int, Path(description="Enter the id of the task you want to update")], edittask: UpdateTask):
-    if not edittask.title.strip():
-            raise HTTPException(status_code=400)
+def edit_task(task_id: Annotated[int, Path(description="Enter the id of the task you want to update")], edittask: UpdateTask):
+    with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+        with con.cursor() as cur:
+            if not edittask.title and edittask.done is not None:
+                cur.execute("UPDATE tasks SET done = %s WHERE id = %s", (edittask.done, task_id))
+                con.commit()
+            elif edittask.title and edittask.done is None:
+                if not edittask.title.strip():
+                    raise HTTPException(status_code=400)
+                cur.execute("UPDATE tasks SET title = %s WHERE id = %s", (edittask.title, task_id))
+                con.commit()
+            elif edittask.title and edittask.done is not None:
+                if not edittask.title.strip():
+                    raise HTTPException(status_code=400)
+                cur.execute("UPDATE tasks SET title = %s, done = %s WHERE id = %s", (edittask.title, edittask.done, task_id))
+                con.commit()
+            else:
+                pass
 
-    cur.execute("UPDATE tasks SET title = ?, done = ? WHERE id = ?", (edittask.title, edittask.done, task_id))
-    con.commit()
+            cur.execute("SELECT * FROM tasks WHERE id = %s", [task_id])
+            updated_row = cur.fetchone()
 
-    if cur.rowcount == 0:
-        raise HTTPException(status_code=404)
-    
-    return {
-        "id": task_id,
-        "title": edittask.title,
-        "done": edittask.done
-    }
+            if updated_row is None:
+                raise HTTPException(status_code=404)
+
+            return updated_row
 
 @app.delete("/tasks/{task_id}", status_code=204)
-async def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the task you want to delete")]):
-    cur.execute("DELETE FROM tasks WHERE id = ?", [task_id])
-    con.commit()
-    if cur.rowcount == 0:
-        raise HTTPException(status_code=404)
+def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the task you want to delete")]):
+     with psycopg.connect(dotenv_values(".env").get("DATABASE_URL"), row_factory=dict_row) as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM tasks WHERE id = %s", [task_id])
+            deleted_row = cur.fetchone()
+            if deleted_row is None:
+                raise HTTPException(status_code=404)
+
+            cur.execute("DELETE FROM tasks WHERE id = %s", [task_id])
+            con.commit()
 
     
 
