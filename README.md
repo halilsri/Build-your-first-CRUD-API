@@ -33,3 +33,28 @@ SELECT * FROM tasks WHERE done = 1;
 
 # Run command for Docker
 docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:16
+
+# Containerized Task API
+A RESTful Task CRUD API built with FastAPI and PostgreSQL, containerized using Docker and Docker Compose. This project transitions storage from an in-memory and SQLite setup to a production-ready, multi-container PostgreSQL architecture that spins up with a single command.
+
+# The one command to run everything
+docker compose up
+
+# variables to set
+cp .env.example .env
+
+# curl -i output
+curl.exe -i http://localhost:3000/tasks
+HTTP/1.1 200 OK
+date: Tue, 18 Aug 2026 19:50:07 GMT
+server: uvicorn
+content-length: 265
+content-type: application/json
+
+[{"id":1,"title":"Meeting with your mentor","done":false},{"id":2,"title":"Checking the Emails","done":true},{"id":3,"title":"Learning a new framework","done":false},{"id":4,"title":"Adding a new skill","done":false},{"id":5,"title":"Going to the gym","done":true}]
+
+# Select Query Screenshot
+![Select Query Screenshot](images/select.png)
+
+# Data Table Screenshot
+![Data Table Screenshot](images/dt.png)
