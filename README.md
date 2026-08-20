@@ -40,9 +40,6 @@ A RESTful Task CRUD API built with FastAPI and PostgreSQL, containerized using D
 # The one command to run everything
 docker compose up
 
-# variables to set
-cp .env.example .env
-
 # curl -i output
 curl.exe -i http://localhost:3000/tasks
 HTTP/1.1 200 OK
@@ -58,3 +55,29 @@ content-type: application/json
 
 # Data Table Screenshot
 ![Data Table Screenshot](images/dt.png)
+
+# Auth - Login & Protect API
+A secure RESTful API built with **FastAPI** and **Supabase Auth**. This project handles user authentication (Sign Up, Log In, Log Out), validates JSON Web Tokens (JWTs), and guards protected routes using FastAPI's dependency injection system with HTTPBearer.
+
+## Quick Setup
+git clone <YOUR_GITHUB_REPO_URL>
+cd <YOUR_PROJECT_DIRECTORY>
+python -m venv venv
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
+# Install dependencies
+pip install -r requirements.txt
+# variables to set
+cp .env.example .env
+
+# API Reference
+/public/info -> Auth not requires
+/auth/signup -> Auth not requires
+/auth/login -> Auth not requires
+/auth/logout -> Bearer <token>
+/protected/profile -> Bearer <token>
+
+# Swagger UI Auth
+![Swagger UI Auth Screenshot](images/swagger_ui_auth.png)
