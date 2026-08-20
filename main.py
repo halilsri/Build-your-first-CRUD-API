@@ -7,8 +7,11 @@ import os
 from supabase import create_client, Client
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 app = FastAPI()
+
+security = HTTPBearer()
 
 load_dotenv()
 
@@ -62,13 +65,9 @@ def get_public():
     return {"message": "Welcome to the public API", 
             "status": "running"}
 
-def get_current_user(authorization: Optional[str]):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
-    
-    token = authorization.split()[1].strip()
+def get_current_user(credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]):
     try:
-        return supabase.auth.get_user(token)
+        return supabase.auth.get_user(credentials.credentials)
     except Exception as e:
         raise HTTPException(status_code=401, detail=str(e)) 
 
@@ -81,7 +80,7 @@ def get_authorize(response = Depends(get_current_user)):
     }
 
 @app.post("/auth/logout", status_code=204)
-def log_out(user = Depends(get_current_user)):
+def log_out(response = Depends(get_current_user)):
     supabase.auth.sign_out()
     return {
         "Message" : "Log out successfull"
