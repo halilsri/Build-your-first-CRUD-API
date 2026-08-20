@@ -16,6 +16,46 @@ url: str = os.getenv("SUPABASE_URL")
 key: str = os.getenv("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
 
+class AuthCredentials(BaseModel):
+    email: str = Field(examples=[""])
+    password: str = Field(examples=[""])
+
+@app.post("/auth/signup", status_code=201)
+def sign_up(new_account: Annotated[AuthCredentials, Body(description="A new account will be created")]):
+    if not new_account.email.strip() or not new_account.password.strip():
+        raise HTTPException(status_code=400, detail="Email or password is empty")
+
+    try:
+        response = supabase.auth.sign_up(
+            {
+                "email": new_account.email,
+                "password": new_account.password
+            }
+        )
+        return dict(response.user)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/auth/login", status_code=200)
+def log_in(the_account: AuthCredentials):
+    if not the_account.email.strip() or not the_account.password.strip():
+        raise HTTPException(status_code=400, detail="Email or password is empty")
+
+    try:
+        response = supabase.auth.sign_in_with_password(
+            {
+                "email": the_account.email,
+                "password": the_account.password
+            }
+        )
+        return {
+            "Access Token" : response.session.access_token,
+            "Refresh Token" : response.session.refresh_token
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
 
 ''' with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
     with con.cursor() as cur:
