@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Path, Body
+from fastapi import FastAPI, Path, Body, Header
 from pydantic import BaseModel, Field
 from typing import Optional, Annotated
 from fastapi import HTTPException
@@ -52,6 +52,27 @@ def log_in(the_account: AuthCredentials):
         return {
             "Access Token" : response.session.access_token,
             "Refresh Token" : response.session.refresh_token
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+@app.get("/public/info", status_code=200)
+def get_public():
+    return {"message": "Welcome to the public API", 
+            "status": "running"}
+
+@app.get("/protected/profile", status_code=200)
+def get_authorize(authorization: Optional[str]):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+
+    token = authorization.split()[1].strip()
+
+    try:
+        response = supabase.auth.get_user(token)
+        return {
+            "Message" : "Successfully logged in"
         }
     
     except Exception as e:
