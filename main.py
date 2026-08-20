@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Path, Body, Header
+from fastapi import FastAPI, Path, Body, Header, Depends
 from pydantic import BaseModel, Field
 from typing import Optional, Annotated
 from fastapi import HTTPException
@@ -62,23 +62,40 @@ def get_public():
     return {"message": "Welcome to the public API", 
             "status": "running"}
 
-@app.get("/protected/profile", status_code=200)
-def get_authorize(authorization: Optional[str]):
+def get_current_user(authorization: Optional[str]):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
-
-    token = authorization.split()[1].strip()
-
-    try:
-        response = supabase.auth.get_user(token)
-        return {
-            "id" : response.user.id,
-            "email" : response.user.email,
-            "created_at" : response.user.created_at
-        }
     
+    token = authorization.split()[1].strip()
+    try:
+        return supabase.auth.get_user(token)
     except Exception as e:
-        raise HTTPException(status_code=401, detail=str(e))
+        raise HTTPException(status_code=401, detail=str(e)) 
+
+@app.get("/protected/profile", status_code=200)
+def get_authorize(response = Depends(get_current_user)):
+    return {
+        "id" : response.user.id,
+        "email" : response.user.email,
+        "created date" : response.user.created_at
+    }
+
+@app.post("/auth/logout", status_code=204)
+def log_out(user = Depends(get_current_user)):
+    supabase.auth.sign_out()
+    return {
+        "Message" : "Log out successfull"
+    }
+
+@app.get("/protected/dashboard", status_code=200)
+def get_dashboard(response = Depends(get_current_user)):
+    return {
+        "id" : response.user.id,
+        "email" : response.user.email,
+        "created date" : response.user.created_at
+    }
+
+    
 
 ''' with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
     with con.cursor() as cur:
