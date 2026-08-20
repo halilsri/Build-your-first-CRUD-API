@@ -4,6 +4,7 @@ from typing import Optional, Annotated
 from fastapi import HTTPException
 import psycopg
 import os
+from supabase import create_client, Client
 from psycopg.rows import dict_row
 from dotenv import load_dotenv
 
@@ -11,7 +12,12 @@ app = FastAPI()
 
 load_dotenv()
 
-with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
+url: str = os.getenv("SUPABASE_URL")
+key: str = os.getenv("SUPABASE_KEY")
+supabase: Client = create_client(url, key)
+
+
+''' with psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row) as con:
     with con.cursor() as cur:
         cur.execute(
             """CREATE TABLE IF NOT EXISTS tasks (id SERIAL PRIMARY KEY, title TEXT, done BOOLEAN)"""
@@ -103,4 +109,4 @@ def delete_task(task_id: Annotated[int, Path(description="Enter the ID of the ta
 
             cur.execute("DELETE FROM tasks WHERE id = %s", [task_id])
             con.commit()
-
+'''
