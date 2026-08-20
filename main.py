@@ -72,7 +72,9 @@ def get_authorize(authorization: Optional[str]):
     try:
         response = supabase.auth.get_user(token)
         return {
-            "Message" : "Successfully logged in"
+            "id" : response.user.id,
+            "email" : response.user.email,
+            "created_at" : response.user.created_at
         }
     
     except Exception as e:
